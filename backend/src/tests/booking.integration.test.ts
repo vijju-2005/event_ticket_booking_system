@@ -97,4 +97,37 @@ describe("booking API", () => {
       .set("Authorization", `Bearer ${second.body.data.token}`);
     expect(response.status).toBe(404);
   });
+
+  it("restricts the admin overview and returns persisted dashboard data", async () => {
+    const admin = await User.create({
+      name: "Admin User", email: "admin@example.com", password: "Password1", role: "ADMIN"
+    });
+    const adminLogin = await request(app).post("/api/auth/login").send({
+      email: admin.email, password: "Password1"
+    });
+    await request(app).post("/api/bookings")
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({ eventId, numberOfTickets: 1 });
+
+    const forbidden = await request(app).get("/api/admin/overview")
+      .set("Authorization", `Bearer ${userToken}`);
+    expect(forbidden.status).toBe(403);
+
+    const overview = await request(app).get("/api/admin/overview")
+      .set("Authorization", `Bearer ${adminLogin.body.data.token}`);
+    expect(overview.status).toBe(200);
+    expect(overview.body.data).toMatchObject({
+      totalEvents: 1,
+      availableEvents: 1,
+      totalBookings: 1
+    });
+    expect(overview.body.data.recentBookings[0]).toMatchObject({
+      eventTitleSnapshot: "Test Concert",
+      numberOfTickets: 1,
+      user: { name: "Test User", email: "test@example.com" }
+    });
+    const adminEvents = await request(app).get("/api/admin/events")
+      .set("Authorization", `Bearer ${adminLogin.body.data.token}`);
+    expect(adminEvents.body.data.items).toHaveLength(1);
+  });
 });

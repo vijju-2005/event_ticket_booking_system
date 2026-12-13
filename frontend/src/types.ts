@@ -34,3 +34,14 @@ export interface Booking {
   eventCodeSnapshot: string;
   event?: EventItem;
 }
+
+export interface AdminBooking extends Omit<Booking, "event"> {
+  user?: { name: string; email: string } | null;
+}
+
+export interface AdminOverview {
+  totalEvents: number;
+  availableEvents: number;
+  totalBookings: number;
+  recentBookings: AdminBooking[];
+}
